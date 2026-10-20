@@ -1,0 +1,17 @@
+# 本地配置与密码
+.env
+.env.*
+!.env.example
+
+# Python 环境与缓存
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# macOS 文件
+.DS_Store
+
+评审意见与下一步计划.md
+Database Design Project 2026.docx
+
