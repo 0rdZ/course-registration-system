@@ -14,7 +14,7 @@ CREATE TABLE Major (
     -- 外键
     department_id INT NOT NULL,
     total_min_credits DECIMAL(5,1) NOT NULL DEFAULT 160,
-    CHECK (total_min_credits >= 0),     -- 毕业最低学分
+    CHECK (total_min_credits > 0),     -- 毕业最低学分
 
     FOREIGN KEY (department_id) REFERENCES Department(department_id),
     UNIQUE (major_name, department_id)  -- 同院系专业不可同名
