@@ -228,7 +228,7 @@ JOIN Section sec ON c.course_id = sec.course_id
 JOIN Semester sem ON sec.semester_id = sem.semester_id
 JOIN Enrollment e ON sec.section_id = e.section_id
 WHERE e.status IN ('passed', 'failed')
-GROUP BY c.course_code, c.course_name, sem.semester_name;
+GROUP BY c.course_code, c.course_name, sem.semester_name, sem.semester_id;
 
 -- GPA 分布视图
 CREATE OR REPLACE VIEW vw_gpa_distribution AS
