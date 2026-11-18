@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "macros.html" import empty, token with context %}
+{% block content %}
+<a class="back" href="{{ url_for('admin.dashboard') }}">← 返回教务管理</a>
+<header class="page-heading"><h1>{{ entity.label }}</h1><a class="button primary" href="{{ url_for('admin.create_record', slug=slug) }}">新增{{ entity.label }}</a></header>
+<nav class="tabs resource-tabs" aria-label="基础数据导航">
+  {% for key, item in entities.items() %}
+    <a href="{{ url_for('admin.records', slug=key) }}" {% if key == slug %}aria-current="page"{% endif %}>{{ item.label }}</a>
+  {% endfor %}
+</nav>
+<section class="panel">
+  {% if searchable or filters %}
+  <form class="admin-filters" method="get" action="{{ url_for('admin.records', slug=slug) }}">
+    {% if searchable %}
+    <label>搜索<input name="q" type="search" placeholder="搜索{{ entity.label }}" value="{{ search }}" maxlength="100"></label>
+    {% endif %}
+    {% for name, label, choices, selected in filters %}
+    <label>{{ label }}<select name="{{ name }}">
+      <option value="">全部</option>
+      {% for value, text in choices.items() %}<option value="{{ value }}" {% if selected == value %}selected{% endif %}>{{ text }}</option>{% endfor %}
+    </select></label>
+    {% endfor %}
+    <button class="button secondary">筛选</button>
+    {% if search or active_filters %}<a class="button quiet" href="{{ url_for('admin.records', slug=slug) }}">清除</a>{% endif %}
+  </form>
+  {% endif %}
+  {% if entries %}
+  <div class="table-wrap"><table class="data-table">
+    <thead><tr>{% for field in entity.fields %}<th>{{ field.label }}</th>{% endfor %}{% for _, label in entity.details %}<th>{{ label }}</th>{% endfor %}<th>操作</th></tr></thead>
+    <tbody>{% for row, keys in entries %}<tr>
+      {% for field in entity.fields %}
+      {% set value = row[field.name] %}
+      <td>
+        {% if value is none %}—
+        {% elif field.kind == 'select' %}{{ options[field.name].get(value|string, value) }}
+        {% elif field.kind == 'checkbox' %}{{ '是' if value else '否' }}
+        {% else %}{{ field.form_value(value)|replace('T',' ') if field.kind == 'datetime-local' else field.form_value(value) }}
+        {% endif %}
+      </td>
+      {% endfor %}
+      {% for key, _ in entity.details %}<td>{{ row[key] or '—' }}</td>{% endfor %}
+      <td><div class="inline-form">
+        <a href="{{ url_for('admin.edit_record', slug=slug, **keys) }}">编辑</a>
+        <form method="post" action="{{ url_for('admin.delete_record', slug=slug, **keys) }}" data-confirm="确定删除这条{{ entity.label }}记录吗？">
+          {{ token() }}<button class="button danger small">删除</button>
+        </form>
+      </div></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  <div class="pagination">
+    <span>共 {{ total }} 条 · 第 {{ page }} / {{ pages }} 页</span>
+    {% if page > 1 %}<a class="button secondary small" href="{{ url_for('admin.records', slug=slug, q=search, page=page-1, **active_filters) }}">上一页</a>{% endif %}
+    {% if page < pages %}<a class="button secondary small" href="{{ url_for('admin.records', slug=slug, q=search, page=page+1, **active_filters) }}">下一页</a>{% endif %}
+  </div>
+  {% else %}{{ empty('没有符合条件的记录。') }}{% endif %}
+</section>
+{% endblock %}

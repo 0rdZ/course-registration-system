@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel narrow">
+  <span class="badge pending">待审批</span>
+  <h1>教师注册申请</h1>
+  <p>申请已经提交。管理员批准后，刷新此页即可进入教师工作台。</p>
+  <a class="button secondary" href="{{ url_for('auth.pending') }}">刷新审批状态</a>
+</section>
+{% endblock %}

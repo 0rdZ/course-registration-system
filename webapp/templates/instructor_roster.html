@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, empty, token with context %}
+{% block content %}
+<a class="back" href="{{ url_for('instructor.sections') }}">← 返回我的课程班</a>
+<header class="page-heading">
+  <div><h1>{{ section.course_name }}</h1><p class="muted">{{ section.course_code }} · {{ section.section_code }}班 · {{ section.semester_name }}</p></div>
+</header>
+<section class="panel">
+  <div class="section-heading"><h2>名单与成绩</h2><span class="muted">输入 0–100 分，系统自动计算等级与绩点。</span></div>
+  {% if rows %}
+  <div class="table-wrap"><table class="data-table">
+    <thead><tr><th>学生</th><th>状态</th><th>成绩</th><th>等级</th><th>绩点</th><th>录入或修改</th></tr></thead>
+    <tbody>{% for entry in rows %}<tr>
+      <td><strong>{{ entry.name }}</strong><small>{{ entry.student_number }}</small></td><td>{{ badge(entry.status) }}</td>
+      <td>{{ entry.final_grade if entry.final_grade is not none else '—' }}</td><td>{{ entry.letter_grade or '—' }}</td>
+      <td>{{ entry.grade_point if entry.grade_point is not none else '—' }}</td>
+      <td><form class="inline-form" action="{{ url_for('instructor.save_grade', section_id=section.section_id, student_id=entry.student_id) }}" method="post">
+        {{ token() }}<input type="hidden" name="revision" value="{{ entry.revision }}">
+        <label class="sr-only" for="score-{{ entry.student_id }}">{{ entry.name }}的成绩</label>
+        <input class="score-input" id="score-{{ entry.student_id }}" name="score" type="number" min="0" max="100" step="0.01" required value="{{ entry.final_grade if entry.final_grade is not none else '' }}">
+        <button class="button primary small">保存</button>
+      </form></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}{{ empty('该班目前没有可录入成绩的学生。') }}{% endif %}
+</section>
+{% endblock %}

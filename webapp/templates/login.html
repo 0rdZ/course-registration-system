@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "macros.html" import token %}
+{% block content %}
+<section class="login-frame">
+  <div class="login-intro">
+    <span class="brand-mark" aria-hidden="true">教</span>
+    <h1>教务系统</h1>
+    <p>课程注册与成绩管理</p>
+    <div class="login-roles"><span>学生</span><span>教师</span><span>教务管理员</span></div>
+  </div>
+  <div class="login-panel">
+    <h2>登录</h2>
+    <form class="form-stack" method="post">
+      {{ token() }}
+      <label>账号<input name="username" value="{{ request.form.get('username','') }}" autocomplete="username" required maxlength="50" autofocus></label>
+      <label>密码<input type="password" name="password" autocomplete="current-password" required maxlength="128"></label>
+      <button class="button primary">登录</button>
+    </form>
+    <div class="register-links">
+      <a href="{{ url_for('auth.register', role='student') }}">学生注册</a>
+      <a href="{{ url_for('auth.register', role='instructor') }}">教师注册</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

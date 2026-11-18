@@ -3,6 +3,42 @@
 
 USE course_reg;
 
+-- 同一天的节次写入共用一个行锁，即使该天尚未设置任何节次。
+CREATE TABLE IF NOT EXISTS TimeSlotDay (
+    day_of_week TINYINT PRIMARY KEY
+) ENGINE=InnoDB;
+INSERT IGNORE INTO TimeSlotDay VALUES (1), (2), (3), (4), (5), (6), (7);
+
+DROP TRIGGER IF EXISTS trg_slot_overlap_ins;
+DROP TRIGGER IF EXISTS trg_slot_overlap_upd;
+DROP PROCEDURE IF EXISTS sp_check_slot_overlap;
+
+DELIMITER $$
+CREATE PROCEDURE sp_check_slot_overlap(
+    IN p_day TINYINT, IN p_start TIME, IN p_end TIME, IN p_old_id INT
+)
+BEGIN
+    DECLARE v_day TINYINT;
+    SELECT day_of_week INTO v_day FROM TimeSlotDay WHERE day_of_week = p_day FOR UPDATE;
+    IF EXISTS (
+        SELECT 1 FROM TimeSlot
+        WHERE day_of_week = p_day AND start_time < p_end AND end_time > p_start
+          AND (p_old_id IS NULL OR slot_id <> p_old_id)
+        FOR SHARE
+    ) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '同一天的节次时间不能重叠';
+    END IF;
+END$$
+CREATE TRIGGER trg_slot_overlap_ins BEFORE INSERT ON TimeSlot FOR EACH ROW
+BEGIN
+    CALL sp_check_slot_overlap(NEW.day_of_week, NEW.start_time, NEW.end_time, NULL);
+END$$
+CREATE TRIGGER trg_slot_overlap_upd BEFORE UPDATE ON TimeSlot FOR EACH ROW
+BEGIN
+    CALL sp_check_slot_overlap(NEW.day_of_week, NEW.start_time, NEW.end_time, OLD.slot_id);
+END$$
+DELIMITER ;
+
 -- 教师时间冲突触发器
 -- 新增上课安排时检查教师时间冲突
 DROP TRIGGER IF EXISTS trg_section_meeting_conflict_ins;

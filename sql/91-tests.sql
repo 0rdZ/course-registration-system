@@ -271,7 +271,7 @@ UPDATE Course SET credits = 2 WHERE course_id = 2;
 CALL sp_enroll_course(2, 6);
 CALL test_assert('20. 累计恰好 9 学分', fn_planned_credits(2, 2) = 9);
 CALL test_expect_error('20. 9 学分不能导出', 'CALL sp_export_timetable(2, 2)',
-                       '学期计划学分必须在 10-40 之间，无法导出课表');
+                       '学期计划学分必须在 10-40 之间，无法生成正式课表，也无法导出课表');
 UPDATE Course SET credits = 3 WHERE course_id = 2;
 CALL test_assert('20. 累计恰好 10 学分', fn_planned_credits(2, 2) = 10);
 CALL sp_export_timetable(2, 2);
@@ -289,7 +289,7 @@ CALL test_assert('22. 超学分拒绝没有留下记录', (SELECT COUNT(*) FROM 
 INSERT INTO Enrollment (student_id, section_id, status) VALUES (2, 10, 'enrolling');
 CALL test_assert('22. 构造恰好 41 学分', fn_planned_credits(2, 2) = 41);
 CALL test_expect_error('22. 41 学分不能导出', 'CALL sp_export_timetable(2, 2)',
-                       '学期计划学分必须在 10-40 之间，无法导出课表');
+                       '学期计划学分必须在 10-40 之间，无法生成正式课表，也无法导出课表');
 DELETE FROM Enrollment WHERE student_id = 2 AND section_id = 10;
 
 -- 23：成绩边界与等级区间完整性
@@ -411,6 +411,21 @@ CALL test_assert('36. 数据库先修程序设计至少 60 分', (
            AND SUM(course_code = 'CS301' AND prereq_course_code = 'CS101' AND min_grade = 60) = 1
     FROM vw_course_prereq
 ));
+
+-- 不同节次编号也不能占用重叠的钟点；首尾相接可用。
+CALL test_expect_error('新增重叠节次',
+    'INSERT INTO TimeSlot (day_of_week,period_no,start_time,end_time) VALUES (1,13,''08:30'',''09:00'')',
+    '同一天的节次时间不能重叠');
+CALL test_expect_error('修改节次造成重叠',
+    'UPDATE TimeSlot SET start_time=''08:30'' WHERE slot_id=2', '同一天的节次时间不能重叠');
+UPDATE TimeSlot SET start_time='08:45' WHERE slot_id=2;
+
+-- 容量为一：不及格与及格均保留席位。
+CALL test_assert('不及格仍占席', (SELECT available_seats=0 FROM vw_section_capacity WHERE section_id=2));
+CALL test_expect_error('不及格后仍满员', 'CALL sp_enroll_course(2,2)', '选课失败：课程班容量已满');
+CALL sp_set_grade(1,1,2,80);
+CALL test_assert('及格仍占席', (SELECT available_seats=0 FROM vw_section_capacity WHERE section_id=2));
+CALL test_expect_error('及格后仍满员', 'CALL sp_enroll_course(2,2)', '选课失败：课程班容量已满');
 
 DROP PROCEDURE test_assert_grade_scale;
 DROP PROCEDURE test_expect_error;

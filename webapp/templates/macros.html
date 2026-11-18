@@ -1,0 +1,55 @@
+{% macro token() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro badge(value) -%}
+<span class="badge {{ value }}">{{ status_labels.get(value, value) }}</span>
+{%- endmacro %}
+
+{% macro empty(text) -%}
+<p class="empty">{{ text }}</p>
+{%- endmacro %}
+
+{% macro term_switch(action, semesters, semester, search='', category='') -%}
+<form class="term-form" method="get" action="{{ action }}">
+  <label class="sr-only" for="term-select">学期</label>
+  <select id="term-select" name="semester">
+    {% for term in semesters %}
+      <option value="{{ term.semester_id }}" {% if semester.semester_id == term.semester_id %}selected{% endif %}>{{ term.semester_name }}</option>
+    {% endfor %}
+  </select>
+  {% if search %}<input type="hidden" name="q" value="{{ search }}">{% endif %}
+  {% if category %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
+  <button class="button secondary small">切换</button>
+</form>
+{%- endmacro %}
+
+{% macro credit_strip(credits) -%}
+<div class="credit-strip">
+  <span>已选学分 <strong>{{ '%g'|format(credits) }}</strong> <span class="muted">/ 40</span></span>
+  <progress value="{{ credits }}" max="40" aria-label="计划学分"></progress>
+  <span class="muted">生成和导出正式课表需 10–40 学分</span>
+</div>
+{%- endmacro %}
+
+{% macro timetable(grid) -%}
+<div class="table-wrap">
+<table class="timetable" aria-label="每周课表">
+  <thead><tr><th scope="col">节次</th>{% for day in grid.days %}<th scope="col">{{ days[day - 1] }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for period in grid.periods %}
+    <tr><th scope="row">第{{ period }}节</th>
+    {% for day in grid.days %}
+      <td>{% for item in grid.cells.get((period, day), ()) %}
+        <div class="class-block{{ ' preview' if item.preview }}">
+          <strong>{{ item.course_name }}{% if item.preview %} <small>待选</small>{% endif %}</strong>
+          {% if item.classroom %}<span>{{ item.classroom }}</span>{% endif %}
+        </div>
+      {% endfor %}</td>
+    {% endfor %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{%- endmacro %}

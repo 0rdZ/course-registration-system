@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "macros.html" import empty %}
+{% block content %}
+<header class="page-heading"><h1>成绩统计</h1></header>
+<div class="split stats-split">
+  <section class="panel">
+    <h2>按课程和学期统计通过率</h2>
+    {% if rates %}
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>课程</th><th>学期</th><th>已评分</th><th>通过</th><th>通过率</th></tr></thead>
+      <tbody>{% for row in rates %}<tr>
+        <td><strong>{{ row.course_name }}</strong><small>{{ row.course_code }}</small></td><td>{{ row.semester_name }}</td>
+        <td>{{ row.total_students }}</td><td>{{ row.passed_students }}</td><td>{{ '%.1f'|format(100 * row.pass_rate) }}%</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}{{ empty('录入成绩后，这里会显示各课程通过率。') }}{% endif %}
+  </section>
+  <section class="panel">
+    <h2>GPA 分布</h2>
+    {% if buckets %}
+      <div class="chart">{% for row in buckets %}
+        <div><span>{{ row.gpa_bucket }}</span><meter min="0" max="{{ maximum }}" value="{{ row.student_count }}" aria-label="{{ row.gpa_bucket }} 人数"></meter><strong>{{ row.student_count }} 人</strong></div>
+      {% endfor %}</div>
+    {% else %}{{ empty('还没有可统计的 GPA。') }}{% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -143,7 +143,7 @@ BEGIN
     SELECT COUNT(*)
     INTO v_enrolled
     FROM Enrollment
-    WHERE section_id = p_section_id AND status = 'enrolling';
+    WHERE section_id = p_section_id AND status IN ('enrolling', 'passed', 'failed');
 
     IF v_enrolled >= v_capacity THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '选课失败：课程班容量已满';
@@ -512,7 +512,7 @@ BEGIN
     -- 检查学期计划学分是否在范围内
     SET v_credits = fn_planned_credits(p_student_id, p_semester_id);
     IF v_credits < 10 OR v_credits > 40 THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '学期计划学分必须在 10-40 之间，无法导出课表';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '学期计划学分必须在 10-40 之间，无法生成正式课表，也无法导出课表';
     END IF;
 
     -- 返回指定学生，指定学期课表

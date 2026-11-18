@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "macros.html" import token, badge, empty, term_switch, credit_strip, timetable with context %}
+{% block topbar %}{% if semester %}{{ term_switch(url_for('student.catalog'), semesters, semester, search, category) }}{% else %}学生工作台{% endif %}{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <div class="heading-group"><h1>课程选择</h1>
+    {% if semester %}<span class="window-status {{ 'is-open' if semester.registration_open }}">
+      {{ '选课开放中' if semester.registration_open else '选课窗口未开放' }}
+    </span>{% endif %}
+  </div>
+  {% if semester %}{{ credit_strip(credits) }}{% endif %}
+</header>
+{% if semester %}
+<div class="catalog-layout">
+  <div class="panel course-list">
+    <form class="toolbar" method="get" action="{{ url_for('student.catalog') }}">
+      <input type="hidden" name="semester" value="{{ semester.semester_id }}">
+      <label class="grow">
+        <span class="sr-only">搜索课程名称或代码</span>
+        <input name="q" type="search" placeholder="搜索课程名称或代码" maxlength="100" value="{{ search }}">
+      </label>
+      <label>
+        <span class="sr-only">课程类别</span>
+        <select name="category">
+          <option value="">全部类别</option>
+          {% for item in courses_types %}<option value="{{ item }}" {% if item == category %}selected{% endif %}>{{ item }}</option>{% endfor %}
+        </select>
+      </label>
+      <button class="button secondary">筛选</button>
+    </form>
+    {% if rows %}
+    <div class="table-wrap">
+      <table class="data-table catalog-table">
+        <thead><tr><th scope="col">课程</th><th scope="col">上课时间</th><th scope="col">学分</th><th scope="col">余量</th><th scope="col">操作</th></tr></thead>
+        <tbody>
+        {% for row in rows %}
+          {% set selected_row = selected and row.section_id == selected.section_id %}
+          <tr class="{{ 'selected-row' if selected_row }}">
+            <td><strong>{{ row.course_name }}</strong><small>{{ row.course_code }} · {{ row.section_code }}班</small></td>
+            <td>{% for item in meetings.get(row.section_id, ()) %}<div>{{ days[item.day_of_week - 1] }} 第{{ item.period_no }}节</div>{% else %}<span class="muted">未排课</span>{% endfor %}</td>
+            <td>{{ '%g'|format(row.credits) }}</td>
+            <td class="{{ 'muted' if row.available_seats <= 0 }}">{{ row.available_seats }} / {{ row.capacity }}</td>
+            <td>
+              {% if row.enrollment_status == 'enrolling' %}{{ badge(row.enrollment_status) }}
+              {% elif row.available_seats <= 0 %}<span class="badge closed">已满</span>
+              {% elif row.status != 'open' %}{{ badge(row.status) }}{% endif %}
+              <a class="table-link" href="{{ url_for('student.catalog', semester=semester.semester_id, section=row.section_id, q=search, category=category, page=page) }}" aria-label="查看{{ row.course_name }} {{ row.section_code }}班" {% if selected_row %}aria-current="true"{% endif %}>查看</a>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if pages > 1 %}
+      <div class="pagination">
+        <span>共 {{ total }} 个课程班 · 第 {{ page }} / {{ pages }} 页</span>
+        {% if page > 1 %}<a class="button secondary small" href="{{ url_for('student.catalog', semester=semester.semester_id, q=search, category=category, page=page-1) }}">上一页</a>{% endif %}
+        {% if page < pages %}<a class="button secondary small" href="{{ url_for('student.catalog', semester=semester.semester_id, q=search, category=category, page=page+1) }}">下一页</a>{% endif %}
+      </div>
+    {% endif %}
+    {% else %}{{ empty('没有匹配的课程班。') }}{% endif %}
+  </div>
+  <aside class="panel enrollment-preview" aria-label="选课预览">
+    <h2>选课预览</h2>
+    {% if selected %}
+      <div class="course-title"><h3>{{ selected.course_name }}</h3><p>{{ selected.course_code }} · {{ selected.section_code }}班</p></div>
+      <dl class="specs">
+        <div><dt>学分</dt><dd>{{ '%g'|format(selected.credits) }}</dd></div>
+        <div><dt>教师</dt><dd>{{ selected.instructor_name }}</dd></div>
+        <div><dt>排课</dt><dd>{% for item in meetings.get(selected.section_id, ()) %}<div>{{ days[item.day_of_week-1] }} 第{{ item.period_no }}节{% if item.classroom %} · {{ item.classroom }}{% endif %}</div>{% else %}尚未排课{% endfor %}</dd></div>
+      </dl>
+      {% if selected.enrollment_status == 'enrolling' %}
+        <p class="notice success">已加入本学期课表。</p>
+        <a class="button secondary full" href="{{ url_for('student.schedule', semester=semester.semester_id) }}">前往我的课表</a>
+      {% else %}
+        <h3 class="subheading">选课校验</h3>
+        <ul class="checks">
+          {% for ok, message in checks %}<li class="{{ 'ok' if ok else 'blocked' }}"><span aria-hidden="true">{{ '✓' if ok else '!' }}</span>{{ message }}</li>{% endfor %}
+          {% for message in blockers %}<li class="blocked"><span aria-hidden="true">!</span>{{ message }}</li>{% endfor %}
+        </ul>
+        <form action="{{ url_for('student.enroll', section_id=selected.section_id) }}" method="post">
+          {{ token() }}
+          <input type="hidden" name="q" value="{{ search }}"><input type="hidden" name="category" value="{{ category }}"><input type="hidden" name="page" value="{{ page }}">
+          <button class="button primary full" {% if not can_enroll %}disabled{% endif %}>确认选课</button>
+        </form>
+      {% endif %}
+    {% else %}{{ empty('从课程列表选择一个班，查看排课与选课条件。') }}{% endif %}
+  </aside>
+  <section class="panel preview-timetable">
+    <div class="section-heading"><h2>选课草稿</h2><a href="{{ url_for('student.schedule', semester=semester.semester_id) }}">查看完整课表</a></div>
+    {{ timetable(grid) }}
+  </section>
+</div>
+{% else %}{{ empty('当前没有已配置的学期。') }}{% endif %}
+{% endblock %}

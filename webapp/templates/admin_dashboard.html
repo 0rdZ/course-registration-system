@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, empty with context %}
+{% block content %}
+<header class="page-heading"><h1>教务管理</h1><a class="button primary" href="{{ url_for('admin.approvals') }}">处理审批</a></header>
+<div class="metrics">
+  <div><span>学生档案</span><strong>{{ totals.students }}</strong></div>
+  <div><span>在用教师</span><strong>{{ totals.instructors }}</strong></div>
+  <div><span>开放课程班</span><strong>{{ totals.sections }}</strong></div>
+  <div><span>待处理申请</span><strong>{{ totals.pending }}</strong></div>
+</div>
+<div class="split admin-split">
+  <section class="panel">
+    <h2>基础数据</h2>
+    <div class="resource-grid">
+      {% for slug, entity in entities.items() %}<a href="{{ url_for('admin.records', slug=slug) }}">{{ entity.label }} <span aria-hidden="true">↗</span></a>{% endfor %}
+    </div>
+  </section>
+  <section class="panel">
+    <div class="section-heading"><h2>待处理申请</h2><a href="{{ url_for('admin.approvals') }}">查看全部</a></div>
+    {% if latest %}<ul class="plain-list">{% for row in latest %}<li>
+      <strong>{{ row.applicant }}</strong><span>{{ status_labels[row.request_type] }}{% if row.course_name %} · {{ row.course_name }}{% endif %}</span>
+    </li>{% endfor %}</ul>
+    {% else %}{{ empty('当前没有待处理申请。') }}{% endif %}
+  </section>
+</div>
+{% endblock %}

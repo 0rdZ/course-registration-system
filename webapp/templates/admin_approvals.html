@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, empty, token with context %}
+{% block content %}
+<header class="page-heading"><h1>审批中心</h1></header>
+<nav class="tabs" aria-label="筛选审批状态">
+  {% for key, label in (('pending','待审批'),('approved','已批准'),('rejected','已驳回'),('all','全部')) %}
+    <a href="{{ url_for('admin.approvals', status=key) }}" {% if key == status %}aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+{% for item in rows %}
+<article class="panel approval">
+  <div class="section-heading">
+    <h2>{{ status_labels[item.request_type] }} · {{ item.applicant }}</h2>
+    {{ badge(item.status) }}
+  </div>
+  <div class="approval-meta">
+    <span>账号 {{ item.username }}</span><span>申请时间 {{ item.created_at }}</span>
+    {% if item.course_name %}<span>{{ item.course_name }} · {{ item.semester_name }}</span>{% endif %}
+  </div>
+  {% if item.note %}<p>{{ '申请说明' if item.status == 'pending' else '审批备注' }} · {{ item.note }}</p>{% endif %}
+  {% if item.status == 'pending' %}
+    <form class="inline-form approval-form" method="post" action="{{ url_for('admin.decide', request_id=item.request_id) }}">
+      {{ token() }}
+      <label class="sr-only" for="note-{{ item.request_id }}">审批备注</label>
+      <input class="grow" id="note-{{ item.request_id }}" name="note" placeholder="审批备注（选填）" maxlength="255">
+      <button class="button primary" name="decision" value="approved">批准</button>
+      <button class="button danger" name="decision" value="rejected">驳回</button>
+    </form>
+  {% else %}
+    <p class="muted">处理人 {{ item.decision_by }} · {{ item.decided_at }}</p>
+  {% endif %}
+</article>
+{% else %}<section class="panel">{{ empty('没有符合筛选条件的申请。') }}</section>{% endfor %}
+{% endblock %}

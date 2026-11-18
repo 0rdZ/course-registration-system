@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "macros.html" import empty with context %}
+{% block content %}
+<header class="page-heading"><div><h1>培养方案</h1><p class="muted">{{ program.department_name }} · {{ program.major_name }}</p></div><span class="metric-inline">毕业最低学分 <strong>{{ '%g'|format(program.total_min_credits) }}</strong></span></header>
+<section class="panel">
+  <h2>分类学分进度</h2>
+  {% if progress %}
+  <div class="progress-list">{% for item in progress %}
+    <div><strong>{{ item.course_type }}</strong><progress max="{{ item.required_credits or 1 }}" value="{{ item.earned_credits }}" aria-label="{{ item.course_type }}学分进度"></progress>
+      <span>{{ '%g'|format(item.earned_credits) }} / {{ '%g'|format(item.required_credits) }} 学分 · 还需 {{ '%g'|format(item.remaining_credits) }}</span></div>
+  {% endfor %}</div>
+  {% else %}{{ empty('本专业暂未设置分类学分要求。') }}{% endif %}
+</section>
+<div class="split">
+  <section class="panel">
+    <h2>未完成必修课</h2>
+    {% if missing %}<ul class="plain-list">{% for item in missing %}<li><strong>{{ item.course_name }}</strong><span>{{ item.course_code }} · 建议第{{ item.recommended_semester }}学期</span></li>{% endfor %}</ul>
+    {% else %}{{ empty('没有未完成的必修课。') }}{% endif %}
+  </section>
+  <section class="panel">
+    <h2>选课窗口</h2>
+    {% if registration %}<ul class="plain-list">{% for item in registration %}<li><strong>{{ item.semester_name }}</strong><span><time>{{ item.registration_start }}</time> 至 <time>{{ item.registration_end }}</time></span></li>{% endfor %}</ul>
+    {% else %}{{ empty('近期没有已公布的选课窗口。') }}{% endif %}
+  </section>
+</div>
+<section class="panel">
+  <h2>专业课程安排</h2>
+  {% if curriculum %}
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>课程</th><th>类别</th><th>要求</th><th>学分</th><th>建议修读学期</th></tr></thead>
+      <tbody>{% for row in curriculum %}<tr>
+        <td><strong>{{ row.course_name }}</strong><small>{{ row.course_code }}</small></td>
+        <td>{{ row.course_type }}</td><td>{{ status_labels[row.requirement_type] }}</td><td>{{ '%g'|format(row.credits) }}</td><td>第{{ row.recommended_semester }}学期</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  {% else %}{{ empty('本专业暂未设置课程安排。') }}{% endif %}
+</section>
+{% endblock %}

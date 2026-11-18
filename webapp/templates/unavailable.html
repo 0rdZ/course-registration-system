@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>数据库暂不可用 · 教务系统</title><link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body class="public"><main class="public-content"><section class="panel narrow">
+  <h1>数据库暂不可用</h1><p>请确认 MySQL 已启动、应用连接已配置，并已初始化数据库。</p>
+  <a class="button primary" href="{{ url_for('index') }}">重试</a>
+</section></main></body>
+</html>

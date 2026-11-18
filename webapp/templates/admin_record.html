@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "macros.html" import token %}
+{% block content %}
+<a class="back" href="{{ url_for('admin.records', slug=slug) }}">← 返回{{ entity.label }}</a>
+<h1>{{ title }}</h1>
+<section class="panel">
+  <form class="form-stack" method="post" action="{{ action }}">
+    {{ token() }}
+    <div class="form-grid">
+      {% for field, options, value in controls %}
+      <label class="{{ 'checkbox' if field.kind == 'checkbox' }}">
+        {{ field.label }}
+        {% if field.kind == 'select' %}
+          <select name="{{ field.name }}" {% if field.required %}required{% endif %}>
+            <option value="">请选择</option>
+            {% for key, label in options %}<option value="{{ key }}" {% if key == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        {% elif field.kind == 'checkbox' %}
+          <input type="checkbox" name="{{ field.name }}" value="1" {% if value == '1' %}checked{% endif %}>
+        {% elif field.kind in ('int','decimal') %}
+          <input type="number" name="{{ field.name }}" min="{{ field.bounds[0] }}" max="{{ field.bounds[1] }}"
+                 step="{{ 1 if field.kind == 'int' else ('0.1' if field.digits == 1 else '0.01') }}" value="{{ value }}" required>
+        {% elif field.kind in ('date','datetime-local','time') %}
+          <input type="{{ field.kind }}" name="{{ field.name }}" value="{{ value }}" {% if field.kind != 'date' %}step="1"{% endif %} {% if field.required %}required{% endif %}>
+        {% else %}
+          <input name="{{ field.name }}" maxlength="{{ field.length }}" value="{{ value }}" {% if field.required %}required{% endif %}>
+        {% endif %}
+      </label>
+      {% endfor %}
+    </div>
+    <div class="inline-form"><button class="button primary">保存</button><a class="button quiet" href="{{ url_for('admin.records', slug=slug) }}">取消</a></div>
+  </form>
+</section>
+{% endblock %}

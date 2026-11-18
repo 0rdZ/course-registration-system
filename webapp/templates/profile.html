@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "macros.html" import token %}
+{% block content %}
+<h1>个人资料</h1>
+<section class="panel narrow">
+  <dl class="specs">
+    <div><dt>账号</dt><dd>{{ current_user.username }}</dd></div>
+    <div><dt>院系</dt><dd>{{ person.department_name }}</dd></div>
+    {% if student %}
+    <div><dt>姓名</dt><dd>{{ person.name }}</dd></div>
+    <div><dt>学号</dt><dd>{{ person.student_number }}</dd></div>
+    <div><dt>专业</dt><dd>{{ person.major_name }}</dd></div>
+    {% endif %}
+  </dl>
+  <form class="form-stack" method="post">
+    {{ token() }}
+    {% if not student %}
+    <label>姓名<input name="name" required maxlength="50" value="{{ person.name }}"></label>
+    <label>性别<select name="gender"><option value="">未填写</option>
+      {% for gender in ('M','F') %}<option value="{{ gender }}" {% if person.gender == gender %}selected{% endif %}>{{ status_labels[gender] }}</option>{% endfor %}
+    </select></label>
+    {% endif %}
+    <label>联系方式<input name="contact_info" maxlength="100" value="{{ person.contact_info or '' }}"></label>
+    <button class="button primary fit">保存资料</button>
+  </form>
+</section>
+{% endblock %}

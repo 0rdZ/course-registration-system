@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "macros.html" import token, badge, empty, term_switch, credit_strip, timetable with context %}
+{% block topbar %}{% if semester %}{{ term_switch(url_for('student.schedule'), semesters, semester) }}{% else %}学生工作台{% endif %}{% endblock %}
+{% block content %}
+<header class="page-heading"><h1>我的课表</h1>
+{% if semester and grid %}<a class="button primary" href="{{ url_for('student.export_schedule', semester_id=semester.semester_id) }}">导出 CSV</a>{% endif %}
+</header>
+{% if semester %}
+<section class="panel">
+  <div class="section-heading"><h2>每周课表</h2>{{ credit_strip(credits) }}</div>
+  {% if grid %}
+    {{ timetable(grid) }}
+  {% else %}
+    <p>{{ schedule_error }}。可前往选课查看草稿并调整课程。</p>
+  {% endif %}
+</section>
+<section class="panel">
+  <div class="section-heading"><h2>选退课记录</h2><a href="{{ url_for('student.catalog', semester=semester.semester_id) }}">前往选课</a></div>
+  {% if enrollments %}
+  <div class="table-wrap"><table class="data-table">
+    <thead><tr><th>课程</th><th>班号</th><th>教师</th><th>学分</th><th>状态</th><th>操作</th></tr></thead>
+    <tbody>{% for row in enrollments %}
+      <tr>
+        <td><strong>{{ row.course_name }}</strong><small>{{ row.course_code }}</small></td>
+        <td>{{ row.section_code }}</td><td>{{ row.instructor_name }}</td><td>{{ '%g'|format(row.credits) }}</td>
+        <td>{{ badge(row.status) }}{% if row.status == 'enrolling' and not row.scheduled %}<small>尚未排课</small>{% endif %}</td>
+        <td>{% if row.status == 'enrolling' %}
+          <form method="post" action="{{ url_for('student.drop', section_id=row.section_id) }}" data-confirm="确定退选 {{ row.course_name }} 吗？">
+            {{ token() }}<button class="button danger small">退课</button>
+          </form>
+        {% else %}—{% endif %}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}{{ empty('这个学期还没有选退课记录。') }}{% endif %}
+</section>
+{% else %}{{ empty('当前没有已配置的学期。') }}{% endif %}
+{% endblock %}

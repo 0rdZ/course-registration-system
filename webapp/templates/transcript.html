@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, empty with context %}
+{% block content %}
+<header class="page-heading"><h1>成绩单</h1><a class="button primary" href="{{ url_for('student.export_transcript') }}">导出 CSV</a></header>
+<section class="panel">
+  <div class="section-heading"><h2>成绩记录</h2><div class="metric-inline">累计 GPA <strong>{{ '%.2f'|format(gpa) }}</strong></div></div>
+  {% if rows %}
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>课程</th><th>学期</th><th>修读次数</th><th>学分</th><th>成绩</th><th>等级</th><th>绩点</th><th>状态</th></tr></thead>
+      <tbody>{% for row in rows %}
+        <tr><td><strong>{{ row.course_name }}</strong><small>{{ row.course_code }}</small></td>
+          <td>{{ row.semester_name }}</td><td>{{ row.attempt_no }}</td><td>{{ '%g'|format(row.credits) }}</td>
+          <td>{{ row.final_grade }}</td><td>{{ row.letter_grade }}</td><td>{{ row.grade_point }}</td><td>{{ badge(row.status) }}</td>
+        </tr>
+      {% endfor %}</tbody>
+    </table></div>
+  {% else %}{{ empty('还没有已录入的成绩。') }}{% endif %}
+</section>
+<section class="panel">
+  <div class="section-heading"><h2>已修课程</h2><a href="{{ url_for('student.retakes') }}">重修申请</a></div>
+  {% if completed %}
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>课程</th><th>学分</th><th>最佳成绩</th><th>绩点</th><th>重修提示</th></tr></thead>
+      <tbody>{% for row in completed %}
+        <tr><td><strong>{{ row.course_name }}</strong><small>{{ row.course_code }}</small></td>
+          <td>{{ '%g'|format(row.credits) }}</td><td>{{ row.final_grade }}</td><td>{{ row.grade_point }}</td>
+          <td><span class="badge {{ row.status }}">{{ row.retake_flag }}</span></td>
+        </tr>
+      {% endfor %}</tbody>
+    </table></div>
+  {% else %}{{ empty('还没有已修课程。') }}{% endif %}
+</section>
+{% endblock %}

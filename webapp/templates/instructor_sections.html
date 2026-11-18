@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, empty with context %}
+{% block content %}
+<header class="page-heading">
+  <h1>我的课程班</h1>
+  <form class="term-form" method="get">
+    <label class="sr-only" for="instructor-term">学期</label>
+    <select name="semester" id="instructor-term">
+      <option value="0">全部学期</option>
+      {% for item in terms %}<option value="{{ item.semester_id }}" {% if term == item.semester_id %}selected{% endif %}>{{ item.semester_name }}</option>{% endfor %}
+    </select>
+    <button class="button secondary">筛选</button>
+  </form>
+</header>
+<section class="panel">
+  {% if rows %}
+  <div class="table-wrap"><table class="data-table">
+    <thead><tr><th>课程</th><th>学期</th><th>状态</th><th>占用 / 容量</th><th>已评分</th><th>通过率</th><th>操作</th></tr></thead>
+    <tbody>{% for row in rows %}<tr>
+      <td><strong>{{ row.course_name }}</strong><small>{{ row.course_code }} · {{ row.section_code }}班</small></td>
+      <td>{{ row.semester_name }}</td><td>{{ badge(row.status) }}</td><td>{{ row.occupied }} / {{ row.capacity }}<small>修读中 {{ row.studying }} 人</small></td>
+      <td>{{ row.graded }}</td><td>{{ ('%.1f'|format(100 * row.passed / row.graded) ~ '%') if row.graded else '—' }}</td>
+      <td><a href="{{ url_for('instructor.roster', section_id=row.section_id) }}">名单与成绩</a></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}{{ empty('没有符合条件的授课课程班。') }}{% endif %}
+</section>
+{% endblock %}

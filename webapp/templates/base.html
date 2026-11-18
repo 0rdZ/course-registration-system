@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · 教务系统</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+</head>
+{% set signed_in = current_user.is_authenticated %}
+<body class="{{ 'app' if signed_in else 'public' }}">
+<a class="skip" href="#main">跳至主要内容</a>
+{% macro nav(endpoint, label, icon, active=false) -%}
+  <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint or active %}aria-current="page"{% endif %}>
+    <span class="nav-icon" aria-hidden="true">{{ icon }}</span><span>{{ label }}</span>
+  </a>
+{%- endmacro %}
+{% if signed_in %}
+  <aside class="sidebar">
+    <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark" aria-hidden="true">教</span>教务系统</a>
+    <nav class="main-nav" aria-label="功能导航">
+      {% if current_user.status == 'pending' %}
+        {{ nav('auth.pending', '审批状态', '◷') }}
+      {% elif current_user.role == 'student' %}
+        {{ nav('student.catalog', '课程选择', '▤') }}
+        {{ nav('student.schedule', '我的课表', '▦') }}
+        {{ nav('student.transcript', '成绩单', '▥') }}
+        {{ nav('student.degree', '培养方案', '◇') }}
+        {{ nav('student.retakes', '重修申请', '↻') }}
+      {% elif current_user.role == 'instructor' %}
+        {{ nav('instructor.sections', '我的课程班', '▦', request.blueprint == 'instructor') }}
+      {% else %}
+        {{ nav('admin.dashboard', '教务管理', '▦', request.endpoint in ('admin.records', 'admin.create_record', 'admin.edit_record')) }}
+        {{ nav('admin.approvals', '审批中心', '✓') }}
+        {{ nav('admin.statistics', '成绩统计', '▥') }}
+      {% endif %}
+    </nav>
+    {% if current_user.status == 'active' and current_user.role in ('student','instructor') %}
+      <nav class="profile-nav" aria-label="账号设置">{{ nav('auth.profile', '个人资料', '◎') }}</nav>
+    {% endif %}
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="topbar-context">{% block topbar %}{{ status_labels[current_user.role] }}工作台{% endblock %}</div>
+      <div class="account">
+        <span class="avatar" aria-hidden="true">{{ current_user.name[:1] }}</span>
+        <span class="account-name">{{ current_user.name }}</span>
+        <form action="{{ url_for('auth.logout') }}" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button quiet small" type="submit">退出</button>
+        </form>
+      </div>
+    </header>
+{% endif %}
+<main id="main" class="{{ 'content' if signed_in else 'public-content' }}">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="notices">
+        {% for kind, message in messages %}
+          <div class="notice {{ kind }}" role="{{ 'alert' if kind == 'error' else 'status' }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+{% if signed_in %}</div>{% endif %}
+</body>
+</html>

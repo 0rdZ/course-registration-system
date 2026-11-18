@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "macros.html" import token %}
+{% block content %}
+<section class="panel auth-card">
+  <a class="back" href="{{ url_for('auth.login') }}">← 返回登录</a>
+  <h1>{{ title }}</h1>
+  {% if role == 'instructor' %}<p class="muted">教务管理员批准后，账号将启用教师功能。</p>{% endif %}
+  <form class="form-stack" method="post">
+    {{ token() }}
+    <div class="form-grid">
+      <label>账号<input name="username" autocomplete="username" maxlength="50" required value="{{ request.form.get('username','') }}"></label>
+      <label>密码<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required><small>8–128 个字符</small></label>
+      <label>姓名<input name="name" autocomplete="name" maxlength="50" required value="{{ request.form.get('name','') }}"></label>
+      <label>性别<select name="gender"><option value="">未填写</option>
+        {% for key in ('M','F') %}<option value="{{ key }}" {% if request.form.get('gender') == key %}selected{% endif %}>{{ status_labels[key] }}</option>{% endfor %}
+      </select></label>
+      {% if role == 'student' %}
+        <label>学号<input name="student_number" maxlength="20" required value="{{ request.form.get('student_number','') }}"></label>
+        <label>专业<select name="major_id" required>
+          <option value="">选择专业</option>
+          {% for m in majors %}<option value="{{ m.major_id }}" {% if request.form.get('major_id') == m.major_id|string %}selected{% endif %}>{{ m.label }}</option>{% endfor %}
+        </select></label>
+        <label>出生日期<input name="date_of_birth" type="date" value="{{ request.form.get('date_of_birth','') }}"></label>
+      {% else %}
+        <label>院系<select name="department_id" required>
+          <option value="">选择院系</option>
+          {% for d in departments %}<option value="{{ d.department_id }}" {% if request.form.get('department_id') == d.department_id|string %}selected{% endif %}>{{ d.department_name }}</option>{% endfor %}
+        </select></label>
+      {% endif %}
+      <label>联系方式<input name="contact_info" maxlength="100" value="{{ request.form.get('contact_info','') }}"></label>
+    </div>
+    <button class="button primary">{{ '提交申请' if role == 'instructor' else '注册' }}</button>
+  </form>
+</section>
+{% endblock %}

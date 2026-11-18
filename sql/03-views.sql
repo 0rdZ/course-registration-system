@@ -259,7 +259,7 @@ JOIN Course c ON sec.course_id = c.course_id
 JOIN Semester sem ON sec.semester_id = sem.semester_id
 LEFT JOIN Enrollment e 
     ON e.section_id = sec.section_id
-    AND e.status = 'enrolling'
+    AND e.status IN ('enrolling', 'passed', 'failed')
 GROUP BY sec.section_id, c.course_code, c.course_name, sem.semester_name, sec.section_code, sec.capacity;
 
 

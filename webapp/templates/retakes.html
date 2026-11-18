@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "macros.html" import token, badge, empty with context %}
+{% block content %}
+<h1>重修申请</h1>
+<section class="panel">
+  <h2>申请已通过课程的重修</h2>
+  {% if targets %}
+  <form class="form-stack" method="post">
+    {{ token() }}
+    <label>课程和目标学期<select name="target" required>
+      <option value="">选择要重修的课程和学期</option>
+      {% for item in targets %}{% set value = item.course_id ~ ':' ~ item.semester_id %}
+      <option value="{{ value }}" {% if request.form.get('target') == value %}selected{% endif %}>{{ item.course_code }} · {{ item.course_name }} / {{ item.semester_name }}</option>
+      {% endfor %}
+    </select></label>
+    <label>申请原因<textarea name="note" maxlength="255" rows="3">{{ request.form.get('note','') }}</textarea></label>
+    <button class="button primary fit">提交申请</button>
+  </form>
+  {% else %}{{ empty('暂时没有可申请的重修课程。已通过的课程须在选课尚未结束的后续学期开班。') }}{% endif %}
+</section>
+<section class="panel">
+  <h2>申请记录</h2>
+  {% if history %}
+  <div class="table-wrap"><table class="data-table">
+    <thead><tr><th>课程</th><th>目标学期</th><th>提交时间</th><th>状态</th><th>备注</th></tr></thead>
+    <tbody>{% for item in history %}<tr>
+      <td>{{ item.course_name }} <small>{{ item.course_code }}</small></td><td>{{ item.semester_name }}</td>
+      <td>{{ item.created_at }}</td><td>{{ badge(item.status) }}</td><td>{{ item.note or '—' }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}{{ empty('还没有重修申请。') }}{% endif %}
+</section>
+{% endblock %}
